@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Admission Portal - MVP</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <!-- Inter font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:wght@600&display=swap"
+    rel="stylesheet"
+  />
+
+   <!-- html2canvas from unpkg -->
+<script src="https://unpkg.com/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+
+<!-- jsPDF from unpkg -->
+<script src="https://unpkg.com/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #f3f4f6;
+      --card-bg: #ffffff;
+      --border: #e5e7eb;
+      --text: #111827;
+      --muted: #6b7280;
+      --primary: #0ea5a4;
+      --primary-dark: #0b8b8a;
+      --error: #dc2626;
+      --radius-lg: 12px;
+      --shadow-soft: 0 10px 25px rgba(15, 23, 42, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+        sans-serif;
+      background: radial-gradient(circle at top left, #ecfeff, #f9fafb);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 1200px;
+    }
+
+    header {
+      margin-bottom: 24px;
+      text-align: center;
+    }
+
+    header h1 {
+      font-size: 1.75rem;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      color: #0f172a;
+      margin-bottom: 4px;
+    }
+
+    header p {
+      font-size: 0.95rem;
+      color: var(--muted);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.1fr);
+      gap: 24px;
+    }
+
+    @media (max-width: 900px) {
+      .grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    .card {
+      background: var(--card-bg);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-soft);
+      border: 1px solid rgba(148, 163, 184, 0.15);
+      padding: 20px 20px 18px;
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 14px;
+    }
+
+    .card-title {
+      font-size: 1rem;
+      font-weight: 600;
+      color: #0f172a;
+    }
+
+    .card-subtitle {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    form {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    label {
+      font-size: 0.86rem;
+      font-weight: 500;
+      color: #111827;
+    }
+
+    label span.required {
+      color: var(--error);
+      margin-left: 2px;
+    }
+
+    input,
+    select,
+    textarea {
+      font-family: inherit;
+      font-size: 0.9rem;
+      padding: 9px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #f9fafb;
+      color: var(--text);
+      transition: border-color 0.12s ease, box-shadow 0.12s ease, background-color 0.12s ease;
+    }
+
+    input:focus,
+    select:focus,
+    textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 1px rgba(14, 165, 164, 0.2);
+      background: #ffffff;
+    }
+
+    textarea {
+      min-height: 70px;
+      resize: vertical;
+    }
+
+    .form-row-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    @media (max-width: 640px) {
+      .form-row-2 {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .helper-text {
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+
+    .error-text {
+      font-size: 0.78rem;
+      color: var(--error);
+      margin-top: 2px;
+    }
+
+    .actions {
+      margin-top: 8px;
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    button {
+      border: none;
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-size: 0.85rem;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background-color 0.12s ease, box-shadow 0.12s ease,
+        transform 0.06s ease;
+      white-space: nowrap;
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      box-shadow: none;
+      transform: none;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #ecfeff;
+      box-shadow: 0 8px 18px rgba(14, 165, 164, 0.35);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-dark);
+      box-shadow: 0 10px 24px rgba(15, 118, 110, 0.45);
+      transform: translateY(-1px);
+    }
+
+    .btn-secondary {
+      background: #e0f2fe;
+      color: #0369a1;
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: #dbeafe;
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--muted);
+    }
+
+    .preview-wrapper {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .preview-card {
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--border);
+      padding: 16px 16px 14px;
+      background: linear-gradient(135deg, #ecfeff 0%, #ffffff 40%, #eff6ff 100%);
+    }
+
+    .preview-header {
+      display: flex;
+      gap: 14px;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding-bottom: 6px;
+      border-bottom: 1px solid rgba(15, 23, 42, 0.1);
+      margin-bottom: 14px;
+    }
+
+    .preview-header img {
+      width: 72px;
+      height: 72px;
+      object-fit: contain;
+      border-radius: 12px;
+      box-shadow: 0 5px 15px rgba(15, 23, 42, 0.15);
+    }
+
+    .school-name {
+      font-family: "Playfair Display", "Inter", serif;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      font-size: 1rem;
+      text-transform: uppercase;
+      color: #0f172a;
+    }
+
+    .school-address {
+      font-size: 0.8rem;
+      color: var(--muted);
+      letter-spacing: 0.04em;
+    }
+
+    .preview-heading {
+      text-align: center;
+      margin-bottom: 10px;
+    }
+
+    .preview-heading h2 {
+      font-size: 1.05rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #0f172a;
+    }
+
+    .preview-heading p {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .preview-body {
+      font-size: 0.86rem;
+      color: #111827;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      row-gap: 6px;
+    }
+
+    .preview-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .preview-label {
+      font-weight: 600;
+    }
+
+    .preview-value {
+      text-align: right;
+      color: #111827;
+    }
+
+    .preview-address {
+      margin-top: 8px;
+      padding-top: 6px;
+      border-top: 1px dashed rgba(148, 163, 184, 0.8);
+    }
+
+    .preview-address .preview-value {
+      text-align: left;
+      white-space: pre-wrap;
+    }
+
+    .preview-footer {
+      margin-top: 12px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .badge {
+      display: inline-flex;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      font-weight: 500;
+      background: #ecfeff;
+      color: #0f766e;
+      border: 1px solid rgba(45, 212, 191, 0.4);
+    }
+
+    .pdf-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 6px;
+    }
+
+    .whatsapp-url {
+      flex: 1 0 100%;
+      margin-top: 4px;
+      font-size: 0.78rem;
+      padding: 6px 8px;
+      border-radius: 6px;
+      border: 1px dashed rgba(148, 163, 184, 0.7);
+      background: #f9fafb;
+      color: #0369a1;
+    }
+
+    .message-card {
+      border-radius: var(--radius-lg);
+      border: 1px dashed rgba(148, 163, 184, 0.7);
+      padding: 12px 14px 10px;
+      background: #f9fafb;
+      font-size: 0.86rem;
+    }
+
+    .message-card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+
+    .message-title {
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: #0f172a;
+    }
+
+    .message-body {
+      white-space: pre-wrap;
+      color: #111827;
+    }
+
+    .message-meta {
+      margin-top: 8px;
+      font-size: 0.75rem;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: #22c55e;
+      margin-right: 5px;
+    }
+
+    .status-text {
+      display: inline-flex;
+      align-items: center;
+      font-size: 0.76rem;
+      color: #166534;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header>
+      <h1>KSBA Admission Portal</h1>
+      <p>Fill the form to generate an Admission Slip and confirmation message.</p>
+    </header>
+
+    <main class="grid">
+      <!-- Form Column -->
+      <section class="card" aria-label="Admission form section">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Admission Form</h2>
+            <p class="card-subtitle">Enter student details to create an admission slip.</p>
+          </div>
+          <span class="badge">MVP • Client-side Only</span>
+        </div>
+
+        <form id="admissionForm" novalidate>
+          <div class="field-group">
+            <label for="fullName">Full Name <span class="required">*</span></label>
+            <input id="fullName" name="fullName" type="text" placeholder="e.g. Ayaan Kumar" required />
+            <div class="error-text" id="error-fullName"></div>
+          </div>
+
+          <div class="field-group">
+            <label for="guardianName">Guardian Name</label>
+            <input id="guardianName" name="guardianName" type="text" placeholder="e.g. Rahim Uddin" />
+          </div>
+
+          <div class="form-row-2">
+            <div class="field-group">
+              <label for="dob">Date of Birth</label>
+              <input id="dob" name="dob" type="date" />
+            </div>
+            <div class="field-group">
+              <label for="admissionDate">Admission Date</label>
+              <input id="admissionDate" name="admissionDate" type="date" />
+            </div>
+          </div>
+
+          <div class="form-row-2">
+            <div class="field-group">
+              <label for="phone">Phone Number <span class="required">*</span></label>
+              <input id="phone" name="phone" type="tel"
+                placeholder="e.g. 9876543210"
+                inputmode="tel" required />
+              <div class="helper-text">Enter a valid contact number for communication.</div>
+              <div class="error-text" id="error-phone"></div>
+            </div>
+
+            <div class="field-group">
+              <label for="email">Email</label>
+              <input id="email" name="email" type="email" placeholder="e.g. parent@example.com" />
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label for="course">Course / Class <span class="required">*</span></label>
+            <select id="course" name="course" required>
+              <option value="">Select Class</option>
+              <option value="LKG">LKG</option>
+              <option value="UKG">UKG</option>
+              <option value="I">Class I</option>
+              <option value="II">Class II</option>
+              <option value="III">Class III</option>
+              <option value="IV">Class IV</option>
+              <option value="V">Class V</option>
+            </select>
+            <div class="error-text" id="error-course"></div>
+          </div>
+
+          <div class="field-group">
+            <label for="address">Address</label>
+            <textarea id="address" name="address"
+              placeholder="House / Flat, Street, Area&#10;City, State - PIN"></textarea>
+          </div>
+
+          <div class="field-group">
+            <label for="amount">Admission Amount (₹)</label>
+            <input id="amount" name="amount" type="number" min="0" step="50"
+              placeholder="e.g. 1500" />
+          </div>
+
+          <div class="actions">
+            <button type="button" class="btn-ghost" id="resetFormBtn">Clear</button>
+            <button type="button" class="btn-primary" id="generateBtn">
+              Generate Admission Slip (PDF)
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <!-- Preview Column -->
+      <section class="preview-wrapper" aria-label="Admission slip and message previews">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Admission Slip Preview</h2>
+              <p class="card-subtitle">Updates live as you type.</p>
+            </div>
+          </div>
+
+          <!-- This element is captured as PDF -->
+          <div id="slipPreview" class="preview-card">
+            <div class="preview-header">
+              <img id="schoolLogo" src="logo.png" alt="Khatamari Shishu Bikash Academy" loading="lazy" />
+              <div>
+                <div class="school-name">Khatamari Shishu Bikash Academy</div>
+                <div class="school-address">Vill+Post - Khatamari, Dinhata, Coochbihar</div>
+              </div>
+            </div>
+
+            <div class="preview-heading">
+              <h2>ADMISSION SLIP</h2>
+              <p>Student Admission Record</p>
+            </div>
+
+            <div class="preview-body">
+              <div class="preview-row">
+                <span class="preview-label">Name</span>
+                <span class="preview-value" id="pv-name">—</span>
+              </div>
+              <div class="preview-row">
+                <span class="preview-label">Guardian Name</span>
+                <span class="preview-value" id="pv-guardianName">—</span>
+              </div>
+              <div class="preview-row">
+                <span class="preview-label">Date of Birth</span>
+                <span class="preview-value" id="pv-dob">—</span>
+              </div>
+              <div class="preview-row">
+                <span class="preview-label">Phone</span>
+                <span class="preview-value" id="pv-phone">—</span>
+              </div>
+              <div class="preview-row">
+                <span class="preview-label">Email</span>
+                <span class="preview-value" id="pv-email">—</span>
+              </div>
+              <div class="preview-row">
+                <span class="preview-label">Course / Class</span>
+                <span class="preview-value" id="pv-course">—</span>
+              </div>
+              <div class="preview-row">
+                <span class="preview-label">Admission Date</span>
+                <span class="preview-value" id="pv-admissionDate">—</span>
+              </div>
+              <div class="preview-row">
+                <span class="preview-label">Admission Amount</span>
+                <span class="preview-value" id="pv-amount">—</span>
+              </div>
+
+              <div class="preview-address">
+                <div class="preview-label">Address</div>
+                <div class="preview-value" id="pv-address">—</div>
+              </div>
+            </div>
+
+            <div class="preview-footer">
+              <span>Generated by KSBA Admission Portal</span>
+              <span>Office Copy</span>
+            </div>
+          </div>
+
+          <div class="pdf-actions">
+            <button type="button" class="btn-secondary" id="downloadPdfBtn" disabled>
+              Download PDF
+            </button>
+            <button type="button" class="btn-secondary" id="printPdfBtn" disabled>
+              Print PDF
+            </button>
+            <button type="button" class="btn-secondary" id="whatsappBtn">
+              Send via WhatsApp
+            </button>
+            <button type="button" class="btn-secondary" id="downloadExcelBtn" disabled>
+              Download Excel
+            </button>
+            <div class="status-text" id="statusText">
+              <span class="status-dot"></span>
+              Ready to generate PDF
+            </div>
+            <input id="whatsappUrl" class="whatsapp-url" type="text" readonly
+              placeholder="WhatsApp URL will appear here after you click Send via WhatsApp" />
+          </div>
+        </div>
+
+        <!-- Message Preview -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Message Preview</h2>
+              <p class="card-subtitle">Auto-generated confirmation text.</p>
+            </div>
+          </div>
+
+          <div class="message-card">
+            <div class="message-card-header">
+              <span class="message-title">Parent / Guardian Message</span>
+              <span class="badge">Auto-generated</span>
+            </div>
+            <div id="messageBody" class="message-body">
+Hello {Name},
+
+Your admission form for "{Course}" has been apapproved.
+Please keep this admission slip (attached PDF) for your record.
+
+Admission Date: {AdmissionDate}
+Contact: {Phone}
+
+Thank you.
+Admission Office
+            </div>
+
+            <div class="message-meta">
+              <span>Channel: Email / WhatsApp</span>
+              <span>Attachment: Admission Slip (PDF)</span>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="pdf.js"></script>
+</body>
+</html>
